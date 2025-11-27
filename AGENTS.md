@@ -15,19 +15,19 @@ This is a **RAG (Retrieval Augmented Generation) learning project** with a pract
 
 **Key Achievement**: Complete vector search system with contextualized embeddings
 
-**Read First**: `PROJECT_PROGRESS.md` for detailed status
+**Read First**: `docs/overview/PROJECT_PROGRESS.md` for detailed status
 
 ## 📁 Critical Files to Know
 
 ### Documentation (Read These First)
 
-1. **`PROJECT_PROGRESS.md`** ⭐ MOST IMPORTANT
+1. **`docs/overview/PROJECT_PROGRESS.md`** ⭐ MOST IMPORTANT
    - Complete project status
    - What's done, what's pending
    - Architecture overview
    - Latest updates
 
-2. **`EMBEDDING_IMPLEMENTATION.md`**
+2. **`docs/embeddings/EMBEDDING_IMPLEMENTATION.md`**
    - Embedding system overview
    - Quick start guide
    - Usage examples
@@ -36,39 +36,39 @@ This is a **RAG (Retrieval Augmented Generation) learning project** with a pract
    - Project introduction
    - Quick start instructions
 
-4. **`src/db/QUICKSTART_EMBEDDINGS.md`**
+4. **`docs/embeddings/QUICKSTART_EMBEDDINGS.md`**
    - 5-minute setup guide
    - Step-by-step instructions
 
-5. **`src/db/EMBEDDING_GUIDE.md`**
+5. **`docs/embeddings/EMBEDDING_GUIDE.md`**
    - Comprehensive embedding documentation
    - Best practices
    - Troubleshooting
 
-6. **`src/db/RATE_LIMITS.md`** ⚠️ IMPORTANT
+6. **`docs/embeddings/RATE_LIMITS.md`** ⚠️ IMPORTANT
    - Voyage AI rate limits (3 RPM on free tier)
    - How to work with rate limits
    - Cost information
 
 ### Code Files
 
-1. **`src/db/embedding_service.py`**
+1. **`src/job_portal/infrastructure/voyage/embedding_service.py`**
    - Low-level Voyage AI wrapper
    - Core embedding functionality
 
-2. **`src/db/job_portal_embeddings.py`**
+2. **`src/job_portal/services/embeddings/job_portal_embeddings.py`**
    - High-level interface
    - Job portal specific methods
 
-3. **`src/db/company_store.py`**
+3. **`src/job_portal/repositories/company_repository.py`**
    - Job posting operations
    - Company-side searches
 
-4. **`src/db/jobseeker_store.py`**
+4. **`src/job_portal/repositories/jobseeker_repository.py`**
    - Candidate profile operations
    - Job seeker-side searches
 
-5. **`src/db/vector_store.py`**
+5. **`src/job_portal/repositories/base_vector_store.py`**
    - Base vector operations
    - CRUD and search methods
 
@@ -99,7 +99,7 @@ This is a **RAG (Retrieval Augmented Generation) learning project** with a pract
 - Add 20+ second delays between API calls
 - Use batch processing when possible
 - Don't run tests repeatedly without delays
-- See `src/db/RATE_LIMITS.md` for details
+- See `docs/embeddings/RATE_LIMITS.md` for details
 
 ### MongoDB Atlas
 
@@ -196,21 +196,21 @@ The test suite makes multiple API calls. Don't run it repeatedly without delays.
 
 1. **Check** `.env` file configuration
 2. **Verify** API keys are valid
-3. **Check** rate limits (see `src/db/RATE_LIMITS.md`)
+3. **Check** rate limits (see `docs/embeddings/RATE_LIMITS.md`)
 4. **Review** error messages carefully
 5. **Test** with minimal API calls first
 
 ### Testing Changes
 
-1. **Use** `src/db/test_embeddings.py` (respects rate limits)
-2. **Run** `python setup_embeddings.py` for full setup check
-3. **Try** `src/db/example_with_embeddings.py` for end-to-end test
+1. **Use** `tests/integration/test_embeddings.py` (respects rate limits)
+2. **Run** `python scripts/setup/setup_embeddings.py` for full setup check
+3. **Try** `scripts/demos/example_with_embeddings.py` for end-to-end test
 
 ### Updating Documentation
 
 When making changes, update:
 1. `PROJECT_PROGRESS.md` - Mark tasks complete
-2. Relevant guide in `src/db/`
+2. Relevant guide in `docs/embeddings/`
 3. Code comments and docstrings
 
 ## 📊 Project Structure
@@ -220,30 +220,26 @@ rag-learning-project/
 ├── .env                           # ⚠️ User config (not in git)
 ├── .env.example                   # Template
 ├── requirements.txt               # Dependencies
-├── setup_embeddings.py            # Setup wizard
+├── scripts/setup/setup_embeddings.py  # Setup wizard
 │
-├── PROJECT_PROGRESS.md            # ⭐ READ THIS FIRST
-├── EMBEDDING_IMPLEMENTATION.md    # Implementation guide
-├── SETUP_CHECKLIST.md            # Setup steps
-├── IMPLEMENTATION_STATS.md        # Statistics
-├── README.md                      # Project intro
+├── docs/overview/PROJECT_PROGRESS.md  # ⭐ READ THIS FIRST
+├── docs/embeddings/EMBEDDING_IMPLEMENTATION.md  # Implementation guide
+├── docs/ops/SETUP_CHECKLIST.md   # Setup steps
+├── docs/ops/IMPLEMENTATION_STATS.md   # Statistics
+├── README.md                     # Project intro
 │
-└── src/db/                        # Main implementation
-    ├── embedding_service.py       # Core Voyage AI wrapper
-    ├── job_portal_embeddings.py   # High-level interface
-    ├── company_store.py           # Job posting ops
-    ├── jobseeker_store.py         # Candidate ops
-    ├── vector_store.py            # Base vector ops
-    ├── connection.py              # MongoDB connection
-    │
-    ├── example_with_embeddings.py # Working example
-    ├── test_embeddings.py         # Test suite
-    │
-    ├── QUICKSTART_EMBEDDINGS.md   # 5-min guide
-    ├── EMBEDDING_GUIDE.md         # Full guide
-    ├── RATE_LIMITS.md             # ⚠️ Rate limit info
-    ├── IMPLEMENTATION_SUMMARY.md  # Technical details
-    └── README.md                  # DB documentation
+├── scripts/                     # Operational + demo scripts
+│   ├── maintenance/seed_sample_data.py
+│   ├── maintenance/test_connection.py
+│   └── demos/example_with_embeddings.py
+│
+└── src/job_portal/               # Main implementation package
+    ├── infrastructure/mongodb/connection.py
+    ├── infrastructure/voyage/embedding_service.py
+    ├── repositories/company_repository.py
+    ├── repositories/jobseeker_repository.py
+    ├── repositories/base_vector_store.py
+    └── services/embeddings/job_portal_embeddings.py
 ```
 
 ## 🎯 User's Current State
@@ -267,8 +263,8 @@ rag-learning-project/
 ### 1. Always Check Documentation First
 
 Before suggesting changes:
-1. Read `PROJECT_PROGRESS.md`
-2. Check relevant guide in `src/db/`
+1. Read `docs/overview/PROJECT_PROGRESS.md`
+2. Check relevant guide in `docs/embeddings/`
 3. Understand current implementation
 
 ### 2. Respect Rate Limits
@@ -304,53 +300,51 @@ When helping users:
 
 ### Check Project Status
 ```bash
-cat PROJECT_PROGRESS.md
+cat docs/overview/PROJECT_PROGRESS.md
 ```
 
 ### Test Setup
 ```bash
-cd src/db
-python test_embeddings.py
+python tests/integration/test_embeddings.py
 ```
 
 ### Run Example
 ```bash
-cd src/db
-python example_with_embeddings.py
+python scripts/demos/example_with_embeddings.py
 ```
 
 ### Check Rate Limits
 ```bash
-cat src/db/RATE_LIMITS.md
+cat docs/embeddings/RATE_LIMITS.md
 ```
 
 ### Verify Configuration
 ```bash
-python setup_embeddings.py
+python scripts/setup/setup_embeddings.py
 ```
 
 ## 📞 When User Asks About...
 
 ### "How do I set up embeddings?"
-→ Point to `src/db/QUICKSTART_EMBEDDINGS.md`
+→ Point to `docs/embeddings/QUICKSTART_EMBEDDINGS.md`
 
 ### "Why are tests failing?"
-→ Check rate limits in `src/db/RATE_LIMITS.md`
+→ Check rate limits in `docs/embeddings/RATE_LIMITS.md`
 
 ### "What's the project status?"
-→ Read `PROJECT_PROGRESS.md`
+→ Read `docs/overview/PROJECT_PROGRESS.md`
 
 ### "How do I use embeddings?"
-→ See `src/db/example_with_embeddings.py`
+→ See `scripts/demos/example_with_embeddings.py`
 
 ### "What are the costs?"
-→ Check `src/db/RATE_LIMITS.md` and `IMPLEMENTATION_STATS.md`
+→ Check `docs/embeddings/RATE_LIMITS.md` and `docs/ops/IMPLEMENTATION_STATS.md`
 
 ### "How do I add new features?"
-→ Review architecture in `PROJECT_PROGRESS.md`
+→ Review architecture in `docs/overview/PROJECT_PROGRESS.md`
 
 ### "Tests are slow"
-→ Explain rate limits (3 RPM), show `src/db/RATE_LIMITS.md`
+→ Explain rate limits (3 RPM), show `docs/embeddings/RATE_LIMITS.md`
 
 ### "Can I use a different model?"
 → Explain dimension compatibility (1024 required)
@@ -359,19 +353,19 @@ python setup_embeddings.py
 
 For understanding the project:
 1. Start with `README.md`
-2. Read `PROJECT_PROGRESS.md` for status
-3. Review `EMBEDDING_IMPLEMENTATION.md` for implementation
-4. Check `src/db/EMBEDDING_GUIDE.md` for details
-5. Study `src/db/example_with_embeddings.py` for usage
+2. Read `docs/overview/PROJECT_PROGRESS.md` for status
+3. Review `docs/embeddings/EMBEDDING_IMPLEMENTATION.md` for implementation
+4. Check `docs/embeddings/EMBEDDING_GUIDE.md` for details
+5. Study `scripts/demos/example_with_embeddings.py` for usage
 
 ## ⚡ Quick Wins
 
 If user wants to:
-- **Test the system**: Run `python src/db/test_embeddings.py`
-- **See it working**: Run `python src/db/example_with_embeddings.py`
-- **Understand setup**: Read `src/db/QUICKSTART_EMBEDDINGS.md`
-- **Check status**: Read `PROJECT_PROGRESS.md`
-- **Learn about costs**: Read `src/db/RATE_LIMITS.md`
+- **Test the system**: Run `python tests/integration/test_embeddings.py`
+- **See it working**: Run `python scripts/demos/example_with_embeddings.py`
+- **Understand setup**: Read `docs/embeddings/QUICKSTART_EMBEDDINGS.md`
+- **Check status**: Read `docs/overview/PROJECT_PROGRESS.md`
+- **Learn about costs**: Read `docs/embeddings/RATE_LIMITS.md`
 
 ## 🚨 Red Flags
 
