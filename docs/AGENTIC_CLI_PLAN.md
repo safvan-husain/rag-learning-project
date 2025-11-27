@@ -1,0 +1,605 @@
+# Comprehensive Implementation Plan: Job Portal Agentic CLI
+
+## Project Overview
+Build an agentic CLI application for job portal interactions using Ollama, LangGraph, and existing MongoDB vector search infrastructure.
+
+## Development Philosophy
+- **Incremental**: Build and test each layer before moving to the next
+- **Test-driven**: Verify each component works before integration
+- **User-first**: CLI interaction comes first, then add intelligence
+
+---
+
+## Phase 1: CLI Foundation (Week 1, Days 1-2)
+
+### Goal
+Create a beautiful, interactive CLI that handles user input/output without any AI.
+
+### Tasks
+
+#### 1.1 Project Setup
+- [ ] Create new directory structure
+  ```
+  src/job_portal/cli/
+  ├── __init__.py
+  ├── main.py          # Entry point
+  ├── ui.py            # Rich UI components
+  ├── session.py       # Session state management
+  └── commands.py      # Command handlers
+  ```
+- [ ] Update `requirements.txt` with CLI dependencies
+  ```txt
+  rich>=13.0.0
+  typer>=0.9.0
+  prompt-toolkit>=3.0.0
+  ```
+- [ ] Install dependencies: `pip install -r requirements.txt`
+
+#### 1.2 Basic CLI Interface
+- [ ] Create `main.py` with Typer app
+- [ ] Add welcome screen with Rich
+- [ ] Implement user type selection (Job Seeker / Company)
+- [ ] Create conversation loop (input/echo)
+- [ ] Add exit commands (quit, exit, bye)
+- [ ] Add help command
+
+#### 1.3 UI Components
+- [ ] Design conversation display with Rich panels
+- [ ] Create loading spinners
+- [ ] Add colored output for different message types
+- [ ] Implement command history (up/down arrows)
+- [ ] Add clear screen functionality
+
+#### 1.4 Session Management
+- [ ] Create session state class
+  - User type (job_seeker/company)
+  - Conversation history
+  - Selected items for comparison
+- [ ] Implement session persistence (JSON file)
+- [ ] Add session resume capability
+
+### Deliverable
+Working CLI that:
+- Welcomes users
+- Lets them choose user type
+- Accepts input and echoes back
+- Maintains conversation history
+- Saves/loads sessions
+
+### Test
+```bash
+python -m src.job_portal.cli.main
+# Should show welcome, accept input, echo responses
+```
+
+---
+
+## Phase 2: Ollama Integration (Week 1, Days 3-4)
+
+### Goal
+Connect Ollama LLM for basic conversation without any tools or database.
+
+### Prerequisites
+- [ ] Install Ollama: https://ollama.com/download
+- [ ] Pull model: `ollama pull qwen2.5:7b`
+- [ ] Verify: `ollama run qwen2.5:7b "Hello"`
+
+### Tasks
+
+#### 2.1 LangChain Setup
+- [ ] Update `requirements.txt`
+  ```txt
+  langgraph>=0.2.0
+  langchain>=1.0.0
+  langchain-ollama>=0.1.0
+  ```
+- [ ] Create `.env` entry for Ollama
+  ```env
+  OLLAMA_BASE_URL=http://localhost:11434
+  OLLAMA_MODEL=qwen2.5:7b
+  ```
+
+#### 2.2 Simple Agent (No Tools)
+- [ ] Create `src/job_portal/agent/` directory
+  ```
+  agent/
+  ├── __init__.py
+  ├── simple_agent.py   # Basic chat agent
+  └── prompts.py        # System prompts
+  ```
+- [ ] Implement basic chat agent with LangChain's `create_agent`
+- [ ] Add system prompt for job portal context
+- [ ] Test agent independently (without CLI)
+
+#### 2.3 CLI Integration
+- [ ] Connect agent to CLI conversation loop
+- [ ] Replace echo with agent responses
+- [ ] Add streaming support (show response as it generates)
+- [ ] Handle errors gracefully (Ollama not running, etc.)
+
+#### 2.4 Memory Setup
+- [ ] Add LangGraph checkpointer for conversation memory
+- [ ] Use `InMemorySaver` for now (simple)
+- [ ] Implement thread_id per session
+- [ ] Test multi-turn conversations
+
+### Deliverable
+CLI that:
+- Connects to Ollama
+- Has intelligent conversations
+- Remembers context within session
+- Streams responses in real-time
+- Works WITHOUT database/tools
+
+### Test
+```bash
+python -m src.job_portal.cli.main
+# User: "Hi, I'm looking for a job"
+# Agent: "Hello! I'd be happy to help you find a job..."
+# User: "What did I just say?"
+# Agent: "You mentioned you're looking for a job."
+```
+
+---
+
+## Phase 3: Tool Definitions (Week 1, Day 5)
+
+### Goal
+Define tools that wrap existing repository methods, but don't connect agent yet.
+
+### Tasks
+
+#### 3.1 Tool Structure
+- [ ] Create `src/job_portal/agent/tools/`
+  ```
+  tools/
+  ├── __init__.py
+  ├── job_seeker_tools.py   # Tools for job seekers
+  ├── company_tools.py      # Tools for companies
+  └── common_tools.py       # Shared tools
+  ```
+
+#### 3.2 Job Seeker Tools
+- [ ] `search_jobs` - Vector search for matching companies
+  - Input: job requirements (text)
+  - Output: List of matching companies with scores
+  - Wraps: `CompanyRepository.vector_search()`
+  
+- [ ] `get_company_details` - Get full company info
+  - Input: company_id
+  - Output: Complete company document
+  - Wraps: `CompanyRepository.find_by_id()`
+  
+- [ ] `compare_companies` - Side-by-side comparison
+  - Input: list of company_ids
+  - Output: Structured comparison
+  - Wraps: Multiple `find_by_id()` calls
+
+#### 3.3 Company Tools
+- [ ] `search_candidates` - Vector search for matching job seekers
+  - Input: job requirements (text)
+  - Output: List of matching candidates with scores
+  - Wraps: `JobSeekerRepository.vector_search()`
+  
+- [ ] `get_candidate_details` - Get full candidate info
+  - Input: candidate_id
+  - Output: Complete candidate document
+  - Wraps: `JobSeekerRepository.find_by_id()`
+  
+- [ ] `compare_candidates` - Side-by-side comparison
+  - Input: list of candidate_ids
+  - Output: Structured comparison
+  - Wraps: Multiple `find_by_id()` calls
+
+#### 3.4 Tool Testing
+- [ ] Create `tests/agent/test_tools.py`
+- [ ] Test each tool independently
+- [ ] Mock repository responses
+- [ ] Verify tool schemas (LangChain format)
+
+### Deliverable
+- 6 working tools with proper schemas
+- Each tool tested independently
+- Tools NOT connected to agent yet
+
+### Test
+```python
+# Test tool directly
+from src.job_portal.agent.tools import search_jobs
+
+result = search_jobs.invoke({
+    "requirements": "Python developer with 5 years experience"
+})
+print(result)  # Should return matching companies
+```
+
+---
+
+## Phase 4: Database Integration (Week 2, Days 1-2)
+
+### Goal
+Connect tools to MongoDB and test vector search with real data.
+
+### Prerequisites
+- [ ] Verify MongoDB connection works
+- [ ] Verify sample data exists
+- [ ] Verify vector indexes are set up
+
+### Tasks
+
+#### 4.1 Repository Integration
+- [ ] Update tools to use real repositories
+- [ ] Add error handling for DB failures
+- [ ] Add rate limiting for Voyage AI (if generating embeddings)
+- [ ] Test with real data
+
+#### 4.2 Embedding Integration
+- [ ] Connect `search_jobs` to embedding service
+- [ ] Connect `search_candidates` to embedding service
+- [ ] Add caching for repeated queries
+- [ ] Handle rate limits gracefully (20s delays)
+
+#### 4.3 Data Validation
+- [ ] Ensure sample data has embeddings
+- [ ] If not, run embedding generation script
+- [ ] Verify vector search returns results
+- [ ] Test with various queries
+
+#### 4.4 Tool Enhancement
+- [ ] Add result formatting (pretty output)
+- [ ] Add pagination support
+- [ ] Add filtering options (location, salary, etc.)
+- [ ] Add sorting options (relevance, date, etc.)
+
+### Deliverable
+- Tools connected to real database
+- Vector search working with embeddings
+- Tools return formatted, useful results
+
+### Test
+```python
+# Test with real DB
+from src.job_portal.agent.tools import search_jobs
+
+result = search_jobs.invoke({
+    "requirements": "Senior Python developer, remote, fintech"
+})
+# Should return real companies from MongoDB
+```
+
+---
+
+## Phase 5: Agent + Tools Integration (Week 2, Days 3-4)
+
+### Goal
+Connect tools to agent so it can use them intelligently.
+
+### Tasks
+
+#### 5.1 Agent Enhancement
+- [ ] Update agent to include tools
+- [ ] Add tool selection logic
+- [ ] Implement tool error handling
+- [ ] Add tool result formatting
+
+#### 5.2 Context-Aware Prompts
+- [ ] Create different prompts for job seekers vs companies
+- [ ] Add instructions for tool usage
+- [ ] Add examples of good tool calls
+- [ ] Add guidelines for result presentation
+
+#### 5.3 State Management
+- [ ] Extend state schema
+  ```python
+  class JobPortalState(MessagesState):
+      user_type: str
+      search_results: list
+      selected_items: list
+      comparison_mode: bool
+  ```
+- [ ] Update state in tools
+- [ ] Use state in agent decisions
+
+#### 5.4 CLI Updates
+- [ ] Show tool calls in UI (optional, for debugging)
+- [ ] Format tool results nicely
+- [ ] Add loading indicators during tool execution
+- [ ] Handle long-running operations
+
+### Deliverable
+- Agent that intelligently uses tools
+- Natural conversation flow
+- Tools called at appropriate times
+- Results presented clearly
+
+### Test
+```bash
+python -m src.job_portal.cli.main
+# User: "I'm a job seeker"
+# Agent: "Great! What kind of job are you looking for?"
+# User: "Python developer, remote, fintech"
+# Agent: [calls search_jobs tool]
+# Agent: "I found 5 matching companies! Here's an overview..."
+```
+
+---
+
+## Phase 6: Advanced Features (Week 2, Day 5)
+
+### Goal
+Add comparison, selection, and advanced interaction patterns.
+
+### Tasks
+
+#### 6.1 Selection Mechanism
+- [ ] Add numbered results
+- [ ] Allow user to select by number
+- [ ] Store selections in state
+- [ ] Show selected items
+
+#### 6.2 Comparison Feature
+- [ ] Implement comparison tool
+- [ ] Format side-by-side comparison
+- [ ] Add comparison table with Rich
+- [ ] Allow adding/removing from comparison
+
+#### 6.3 Conversation Patterns
+- [ ] Handle follow-up questions
+- [ ] Support refinement ("show me more like #2")
+- [ ] Support filtering ("only remote positions")
+- [ ] Support sorting ("sort by salary")
+
+#### 6.4 Export/Save
+- [ ] Save search results to file
+- [ ] Export comparison to PDF/HTML
+- [ ] Save conversation history
+- [ ] Bookmark favorite results
+
+### Deliverable
+- Full-featured CLI with all interactions
+- Comparison working smoothly
+- Natural conversation flow
+- Export capabilities
+
+### Test
+```bash
+# Full workflow test
+python -m src.job_portal.cli.main
+# 1. Select user type
+# 2. Search for jobs
+# 3. Select specific company
+# 4. Compare with others
+# 5. Export results
+```
+
+---
+
+## Phase 7: Polish & Production (Week 3)
+
+### Goal
+Make it production-ready with error handling, logging, and documentation.
+
+### Tasks
+
+#### 7.1 Error Handling
+- [ ] Handle Ollama not running
+- [ ] Handle MongoDB connection failures
+- [ ] Handle Voyage AI rate limits
+- [ ] Handle invalid user input
+- [ ] Add retry logic
+
+#### 7.2 Logging
+- [ ] Add structured logging
+- [ ] Log agent decisions
+- [ ] Log tool calls
+- [ ] Log errors with context
+
+#### 7.3 Configuration
+- [ ] Move all config to `.env`
+- [ ] Add config validation
+- [ ] Add config documentation
+- [ ] Support multiple Ollama models
+
+#### 7.4 Documentation
+- [ ] Write README for CLI
+- [ ] Add usage examples
+- [ ] Document tool schemas
+- [ ] Add troubleshooting guide
+
+#### 7.5 Testing
+- [ ] Add integration tests
+- [ ] Add CLI tests
+- [ ] Add agent tests
+- [ ] Add tool tests
+
+### Deliverable
+- Production-ready CLI application
+- Comprehensive documentation
+- Full test coverage
+- Robust error handling
+
+---
+
+## Success Criteria
+
+### Phase 1 ✓
+- CLI runs and accepts input
+- Beautiful UI with Rich
+- Session management works
+
+### Phase 2 ✓
+- Can chat with Ollama
+- Conversation memory works
+- Streaming responses
+
+### Phase 3 ✓
+- All 6 tools defined
+- Tools tested independently
+- Proper schemas
+
+### Phase 4 ✓
+- Tools connected to MongoDB
+- Vector search working
+- Real results returned
+
+### Phase 5 ✓
+- Agent uses tools intelligently
+- Natural conversation
+- Results formatted nicely
+
+### Phase 6 ✓
+- Comparison feature works
+- Selection mechanism works
+- Export capabilities
+
+### Phase 7 ✓
+- Production-ready
+- Documented
+- Tested
+
+---
+
+## Timeline Summary
+
+| Phase | Duration | Focus |
+|-------|----------|-------|
+| 1 | 2 days | CLI Foundation |
+| 2 | 2 days | Ollama Integration |
+| 3 | 1 day | Tool Definitions |
+| 4 | 2 days | Database Integration |
+| 5 | 2 days | Agent + Tools |
+| 6 | 1 day | Advanced Features |
+| 7 | 3 days | Polish & Production |
+| **Total** | **~2 weeks** | **Full Implementation** |
+
+---
+
+## Technical Stack
+
+### Core Dependencies
+```txt
+# LLM & Agent Framework
+langgraph>=0.2.0
+langchain>=1.0.0
+langchain-ollama>=0.1.0
+
+# CLI
+rich>=13.0.0
+typer>=0.9.0
+prompt-toolkit>=3.0.0
+
+# Existing Stack
+pymongo>=4.6.0
+voyageai>=0.2.0
+python-dotenv>=1.0.0
+```
+
+### Environment Variables
+```env
+# MongoDB & Voyage (existing)
+MONGODB_URI=mongodb+srv://...
+VOYAGE_API_KEY=...
+
+# Ollama Configuration
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:7b
+```
+
+---
+
+## Project Structure
+
+```
+src/job_portal/
+├── agent/
+│   ├── __init__.py
+│   ├── simple_agent.py       # Basic chat agent (Phase 2)
+│   ├── agent.py              # Full agent with tools (Phase 5)
+│   ├── prompts.py            # System prompts
+│   ├── state.py              # Custom state schema
+│   └── tools/
+│       ├── __init__.py
+│       ├── job_seeker_tools.py
+│       ├── company_tools.py
+│       └── common_tools.py
+│
+├── cli/
+│   ├── __init__.py
+│   ├── main.py               # CLI entry point
+│   ├── ui.py                 # Rich UI components
+│   ├── session.py            # Session management
+│   └── commands.py           # Command handlers
+│
+├── services/
+│   └── embeddings/           # Existing embedding service
+│
+└── repositories/             # Existing repos
+    ├── company_repository.py
+    ├── jobseeker_repository.py
+    └── base_vector_store.py
+```
+
+---
+
+## Key Design Decisions
+
+### Why Ollama?
+- ✅ Free and runs locally
+- ✅ No API rate limits
+- ✅ Privacy (data stays local)
+- ✅ Good models (qwen2.5:7b, llama3.2)
+- ✅ Compatible with LangChain/LangGraph
+
+### Why LangChain's `create_agent`?
+- ✅ Simpler than raw LangGraph
+- ✅ Built on LangGraph (can customize later)
+- ✅ Handles tool calling automatically
+- ✅ Easy memory integration
+- ✅ Recommended by LangChain v1.0
+
+### Why Rich + Typer?
+- ✅ Beautiful terminal UI
+- ✅ Easy to use
+- ✅ Great for prototyping
+- ✅ Professional appearance
+
+### Why Incremental Approach?
+- ✅ Test each layer independently
+- ✅ Catch issues early
+- ✅ Easy to debug
+- ✅ Can demo progress at each phase
+
+---
+
+## Important Notes
+
+### Rate Limits (Voyage AI)
+- **3 requests per minute (RPM)** on free tier
+- Add 20+ second delays between embedding calls
+- Use batch processing when possible
+- See `docs/embeddings/RATE_LIMITS.md`
+
+### Ollama Models
+Recommended models for tool calling:
+- `qwen2.5:7b` - Best for tool calling, fast
+- `llama3.2:3b` - Lightweight, good for testing
+- `mistral:7b` - Good balance
+
+### Memory Strategy
+- **Short-term**: LangGraph checkpointer (conversation history)
+- **Long-term**: Could add LangGraph store later (user preferences)
+- Start with `InMemorySaver`, upgrade to SQLite later if needed
+
+---
+
+## Next Steps
+
+Ready to start **Phase 1: CLI Foundation**?
+
+When ready, say "start phase 1" to begin implementation!
+
+---
+
+**Last Updated**: November 27, 2025
+**Status**: Planning Complete ✓
+**Next**: Phase 1 Implementation
