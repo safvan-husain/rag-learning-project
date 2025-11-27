@@ -1,6 +1,10 @@
 """High-level embedding functions for job portal use cases."""
 from typing import Dict, List, Any
-from .embedding_service import VoyageEmbeddingService
+
+try:
+    from .embedding_service import VoyageEmbeddingService
+except ImportError:
+    from embedding_service import VoyageEmbeddingService
 
 
 class JobPortalEmbeddings:
