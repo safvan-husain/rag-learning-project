@@ -8,6 +8,20 @@ Build an agentic CLI application for job portal interactions using Ollama, LangG
 - **Test-driven**: Verify each component works before integration
 - **User-first**: CLI interaction comes first, then add intelligence
 
+## Progress Tracker
+
+| Phase | Status | Completion |
+|-------|--------|------------|
+| Phase 1: CLI Foundation | 🟢 In Progress | 50% (1.1 ✅, 1.2 ✅) |
+| Phase 2: Ollama Integration | ⚪ Not Started | 0% |
+| Phase 3: Tool Definitions | ⚪ Not Started | 0% |
+| Phase 4: Database Integration | ⚪ Not Started | 0% |
+| Phase 5: Agent + Tools | ⚪ Not Started | 0% |
+| Phase 6: Advanced Features | ⚪ Not Started | 0% |
+| Phase 7: Polish & Production | ⚪ Not Started | 0% |
+
+**Latest Update**: Phase 1.1 and 1.2 complete - CLI foundation working! ✅
+
 ---
 
 ## Phase 1: CLI Foundation (Week 1, Days 1-2)
@@ -17,8 +31,8 @@ Create a beautiful, interactive CLI that handles user input/output without any A
 
 ### Tasks
 
-#### 1.1 Project Setup
-- [ ] Create new directory structure
+#### 1.1 Project Setup ✅
+- [x] Create new directory structure
   ```
   src/job_portal/cli/
   ├── __init__.py
@@ -27,21 +41,21 @@ Create a beautiful, interactive CLI that handles user input/output without any A
   ├── session.py       # Session state management
   └── commands.py      # Command handlers
   ```
-- [ ] Update `requirements.txt` with CLI dependencies
+- [x] Update `requirements.txt` with CLI dependencies
   ```txt
   rich>=13.0.0
   typer>=0.9.0
   prompt-toolkit>=3.0.0
   ```
-- [ ] Install dependencies: `pip install -r requirements.txt`
+- [x] Install dependencies: `pip install -r requirements.txt`
 
-#### 1.2 Basic CLI Interface
-- [ ] Create `main.py` with Typer app
-- [ ] Add welcome screen with Rich
-- [ ] Implement user type selection (Job Seeker / Company)
-- [ ] Create conversation loop (input/echo)
-- [ ] Add exit commands (quit, exit, bye)
-- [ ] Add help command
+#### 1.2 Basic CLI Interface ✅
+- [x] Create `main.py` with Typer app
+- [x] Add welcome screen with Rich
+- [x] Implement user type selection (Job Seeker / Company)
+- [x] Create conversation loop (input/echo)
+- [x] Add exit commands (quit, exit, bye)
+- [x] Add help command
 
 #### 1.3 UI Components
 - [ ] Design conversation display with Rich panels
