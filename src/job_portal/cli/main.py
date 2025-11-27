@@ -5,6 +5,8 @@ Main entry point for the Job Portal CLI.
 import uuid
 import typer
 from typing import Optional
+from rich.live import Live
+from rich.spinner import Spinner
 from .ui import (
     print_welcome,
     print_user_type_selection,
@@ -20,6 +22,14 @@ from .ui import (
 from .session import SessionState, SessionManager
 from .commands import CommandHandler
 
+# Import agent (with fallback for when dependencies aren't installed)
+try:
+    from ..agent import SimpleAgent
+    AGENT_AVAILABLE = True
+except ImportError as e:
+    AGENT_AVAILABLE = False
+    AGENT_IMPORT_ERROR = str(e)
+
 
 app = typer.Typer(
     name="job-portal",
@@ -28,9 +38,28 @@ app = typer.Typer(
 )
 
 
-def run_conversation_loop(session: SessionState, session_manager: SessionManager):
+def run_conversation_loop(
+    session: SessionState,
+    session_manager: SessionManager,
+    use_agent: bool = True
+):
     """Run the main conversation loop."""
     command_handler = CommandHandler(session)
+    
+    # Initialize agent if available and requested
+    agent = None
+    if use_agent and AGENT_AVAILABLE:
+        try:
+            agent = SimpleAgent(user_type=session.user_type)
+            print_system_message("🤖 AI Agent initialized successfully!")
+        except Exception as e:
+            print_error(f"Failed to initialize agent: {str(e)}")
+            print_system_message("Falling back to echo mode...")
+            agent = None
+    elif use_agent and not AGENT_AVAILABLE:
+        print_error(f"Agent not available: {AGENT_IMPORT_ERROR}")
+        print_system_message("Please install dependencies: pip install -r requirements.txt")
+        print_system_message("Falling back to echo mode...")
     
     # Show user type if already set
     if session.user_type:
@@ -62,10 +91,35 @@ def run_conversation_loop(session: SessionState, session_manager: SessionManager
             session.add_message("user", user_input)
             print_user_message(user_input)
             
-            # For now, just echo back (will be replaced with agent in Phase 2)
-            response = f"[Echo mode] You said: {user_input}"
+            # Generate response
+            if agent:
+                # Use AI agent with streaming
+                try:
+                    response_chunks = []
+                    console.print("[bold cyan]Assistant:[/bold cyan] ", end="")
+                    
+                    # Stream the response
+                    for chunk in agent.stream_chat(user_input, thread_id=session.session_id):
+                        # Only print new content (avoid duplicates)
+                        if not response_chunks or chunk != "".join(response_chunks):
+                            new_content = chunk[len("".join(response_chunks)):]
+                            console.print(new_content, end="")
+                            response_chunks.append(new_content)
+                    
+                    console.print()  # New line after streaming
+                    response = "".join(response_chunks)
+                    
+                except Exception as e:
+                    print_error(f"Agent error: {str(e)}")
+                    response = f"[Echo mode] You said: {user_input}"
+                    print_assistant_message(response)
+            else:
+                # Fallback to echo mode
+                response = f"[Echo mode] You said: {user_input}"
+                print_assistant_message(response)
+            
+            # Add assistant message to history
             session.add_message("assistant", response)
-            print_assistant_message(response)
             
             # Save session after each interaction
             session_manager.save_session(session)
@@ -97,6 +151,11 @@ def start(
         "--new",
         "-n",
         help="Force start a new session"
+    ),
+    no_agent: bool = typer.Option(
+        False,
+        "--no-agent",
+        help="Disable AI agent (use echo mode)"
     )
 ):
     """
@@ -145,7 +204,7 @@ def start(
     session_manager.save_session(session)
     
     # Run conversation loop
-    run_conversation_loop(session, session_manager)
+    run_conversation_loop(session, session_manager, use_agent=not no_agent)
 
 
 @app.command()
