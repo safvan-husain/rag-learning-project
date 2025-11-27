@@ -75,10 +75,8 @@ class VectorStore:
                 }
             },
             {
-                "$project": {
-                    "_id": 1,
-                    "score": {"$meta": "vectorSearchScore"},
-                    "**": 1  # Include all fields
+                "$addFields": {
+                    "score": {"$meta": "vectorSearchScore"}
                 }
             }
         ]
