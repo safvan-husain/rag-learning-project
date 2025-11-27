@@ -89,15 +89,20 @@ python -m src.job_portal.cli.main start
 
 ---
 
-## Phase 2: Ollama Integration (Week 1, Days 3-4)
+## Phase 2: Ollama Cloud Integration (Week 1, Days 3-4)
 
 ### Goal
-Connect Ollama LLM for basic conversation without any tools or database.
+Connect Ollama Cloud LLM for basic conversation without any tools or database.
+
+**Why Cloud?** No local installation, no GPU required, access to larger models (120B+), simple API key auth.
 
 ### Prerequisites
-- [ ] Install Ollama: https://ollama.com/download
-- [ ] Pull model: `ollama pull qwen2.5:7b`
-- [ ] Verify: `ollama run qwen2.5:7b "Hello"`
+- [ ] Create account at https://ollama.com
+- [ ] Get API key from https://ollama.com/settings/keys
+- [ ] Choose a cloud model from https://ollama.com/search?c=cloud (recommended: `gpt-oss:120b-cloud`)
+- [ ] Test API access: `curl https://ollama.com/api/tags`
+
+**Note**: Ollama Cloud is currently in preview. The API is compatible with local Ollama, so you can switch between cloud and local easily.
 
 ### Tasks
 
@@ -107,11 +112,14 @@ Connect Ollama LLM for basic conversation without any tools or database.
   langgraph>=0.2.0
   langchain>=1.0.0
   langchain-ollama>=0.1.0
+  ollama>=0.4.0  # Official Ollama Python library
   ```
-- [ ] Create `.env` entry for Ollama
+- [ ] Create `.env` entry for Ollama Cloud
   ```env
-  OLLAMA_BASE_URL=http://localhost:11434
-  OLLAMA_MODEL=qwen2.5:7b
+  # Ollama Cloud Configuration
+  OLLAMA_API_KEY=your_api_key_here
+  OLLAMA_BASE_URL=https://ollama.com
+  OLLAMA_MODEL=gpt-oss:120b-cloud
   ```
 
 #### 2.2 Simple Agent (No Tools)
@@ -122,15 +130,18 @@ Connect Ollama LLM for basic conversation without any tools or database.
   ├── simple_agent.py   # Basic chat agent
   └── prompts.py        # System prompts
   ```
+- [ ] Implement Ollama Cloud client with authentication
 - [ ] Implement basic chat agent with LangChain's `create_agent`
 - [ ] Add system prompt for job portal context
 - [ ] Test agent independently (without CLI)
+- [ ] Verify cloud API connection works
 
 #### 2.3 CLI Integration
 - [ ] Connect agent to CLI conversation loop
 - [ ] Replace echo with agent responses
 - [ ] Add streaming support (show response as it generates)
-- [ ] Handle errors gracefully (Ollama not running, etc.)
+- [ ] Handle errors gracefully (API key invalid, network issues, rate limits, etc.)
+- [ ] Add retry logic for transient failures
 
 #### 2.4 Memory Setup
 - [ ] Add LangGraph checkpointer for conversation memory
@@ -140,15 +151,16 @@ Connect Ollama LLM for basic conversation without any tools or database.
 
 ### Deliverable
 CLI that:
-- Connects to Ollama
+- Connects to Ollama Cloud API
 - Has intelligent conversations
 - Remembers context within session
 - Streams responses in real-time
 - Works WITHOUT database/tools
+- No local installation required
 
 ### Test
 ```bash
-python -m src.job_portal.cli.main
+python -m src.job_portal.cli.main start
 # User: "Hi, I'm looking for a job"
 # Agent: "Hello! I'd be happy to help you find a job..."
 # User: "What did I just say?"
@@ -517,9 +529,10 @@ python-dotenv>=1.0.0
 MONGODB_URI=mongodb+srv://...
 VOYAGE_API_KEY=...
 
-# Ollama Configuration
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:7b
+# Ollama Cloud Configuration
+OLLAMA_API_KEY=your_api_key_here
+OLLAMA_BASE_URL=https://ollama.com
+OLLAMA_MODEL=gpt-oss:120b-cloud
 ```
 
 ---
@@ -560,12 +573,27 @@ src/job_portal/
 
 ## Key Design Decisions
 
-### Why Ollama?
-- ✅ Free and runs locally
-- ✅ No API rate limits
-- ✅ Privacy (data stays local)
-- ✅ Good models (qwen2.5:7b, llama3.2)
+### Why Ollama Cloud?
+- ✅ No local installation required
+- ✅ Access to larger models (120B+)
+- ✅ No GPU/hardware requirements
+- ✅ Simple API key authentication
 - ✅ Compatible with LangChain/LangGraph
+- ✅ Same API as local Ollama (easy to switch)
+
+**Cloud vs Local Comparison:**
+
+| Feature | Ollama Cloud | Local Ollama |
+|---------|--------------|--------------|
+| Installation | None required | Download & install |
+| Hardware | Any computer | GPU recommended |
+| Model Size | Up to 120B+ | Limited by RAM/VRAM |
+| Setup Time | 2 minutes | 10-30 minutes |
+| Cost | API usage (preview) | Free (hardware cost) |
+| Privacy | Data sent to cloud | Data stays local |
+| Speed | Network dependent | Hardware dependent |
+
+**For this project**: We use Ollama Cloud for simplicity and access to larger models. You can switch to local later by changing the `OLLAMA_BASE_URL` in `.env`.
 
 ### Why LangChain's `create_agent`?
 - ✅ Simpler than raw LangGraph
@@ -596,11 +624,12 @@ src/job_portal/
 - Use batch processing when possible
 - See `docs/embeddings/RATE_LIMITS.md`
 
-### Ollama Models
-Recommended models for tool calling:
-- `qwen2.5:7b` - Best for tool calling, fast
-- `llama3.2:3b` - Lightweight, good for testing
-- `mistral:7b` - Good balance
+### Ollama Cloud Models
+Recommended cloud models for tool calling:
+- `gpt-oss:120b-cloud` - Large model, excellent reasoning
+- Other cloud models available at: https://ollama.com/search?c=cloud
+
+**Note**: Cloud models are marked with `-cloud` suffix and require API key authentication.
 
 ### Memory Strategy
 - **Short-term**: LangGraph checkpointer (conversation history)
