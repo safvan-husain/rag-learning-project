@@ -195,7 +195,7 @@ Define tools that wrap existing repository methods, but don't connect agent yet.
 ### Tasks
 
 #### 3.1 Tool Structure
-- [ ] Create `src/job_portal/agent/tools/`
+- [x] Create `src/job_portal/agent/tools/`
   ```
   tools/
   ├── __init__.py
@@ -205,42 +205,42 @@ Define tools that wrap existing repository methods, but don't connect agent yet.
   ```
 
 #### 3.2 Job Seeker Tools
-- [ ] `search_jobs` - Vector search for matching companies
+- [x] `search_jobs` - Vector search for matching companies
   - Input: job requirements (text)
   - Output: List of matching companies with scores
   - Wraps: `CompanyRepository.vector_search()`
   
-- [ ] `get_company_details` - Get full company info
+- [x] `get_company_details` - Get full company info
   - Input: company_id
   - Output: Complete company document
-  - Wraps: `CompanyRepository.find_by_id()`
+  - Wraps: `CompanyRepository.get_by_id()`
   
-- [ ] `compare_companies` - Side-by-side comparison
+- [x] `compare_companies` - Side-by-side comparison
   - Input: list of company_ids
   - Output: Structured comparison
-  - Wraps: Multiple `find_by_id()` calls
+  - Wraps: Multiple `get_by_id()` calls
 
 #### 3.3 Company Tools
-- [ ] `search_candidates` - Vector search for matching job seekers
+- [x] `search_candidates` - Vector search for matching job seekers
   - Input: job requirements (text)
   - Output: List of matching candidates with scores
   - Wraps: `JobSeekerRepository.vector_search()`
   
-- [ ] `get_candidate_details` - Get full candidate info
+- [x] `get_candidate_details` - Get full candidate info
   - Input: candidate_id
   - Output: Complete candidate document
-  - Wraps: `JobSeekerRepository.find_by_id()`
+  - Wraps: `JobSeekerRepository.get_by_id()`
   
-- [ ] `compare_candidates` - Side-by-side comparison
+- [x] `compare_candidates` - Side-by-side comparison
   - Input: list of candidate_ids
   - Output: Structured comparison
-  - Wraps: Multiple `find_by_id()` calls
+  - Wraps: Multiple `get_by_id()` calls
 
 #### 3.4 Tool Testing
-- [ ] Create `tests/agent/test_tools.py`
-- [ ] Test each tool independently
-- [ ] Mock repository responses
-- [ ] Verify tool schemas (LangChain format)
+- [x] Create `tests/agent/test_tools.py`
+- [x] Test each tool independently
+- [x] Mock repository responses
+- [x] Verify tool schemas (LangChain format)
 
 ### Deliverable
 - 6 working tools with proper schemas
@@ -256,6 +256,29 @@ result = search_jobs.invoke({
     "requirements": "Python developer with 5 years experience"
 })
 print(result)  # Should return matching companies
+```
+
+### ✅ Phase 3 Complete
+
+**What was built:**
+- Tool structure: `src/job_portal/agent/tools/`
+- 3 job seeker tools: `search_jobs`, `get_company_details`, `compare_companies`
+- 3 company tools: `search_candidates`, `get_candidate_details`, `compare_candidates`
+- Common utilities in `common_tools.py`
+- Comprehensive test suite: 20 tests, all passing
+- Demo script: `scripts/demos/test_tools_directly.py`
+
+**Key features:**
+- All tools use LangChain `@tool` decorator
+- Proper schemas with descriptions
+- Lazy loading of MongoDB connections
+- Error handling in all tools
+- Vector search integration with embeddings
+- Formatted output for easy reading
+
+**Test results:**
+```
+20 passed in 2.23s
 ```
 
 ---
