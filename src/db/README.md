@@ -1,13 +1,21 @@
 # Job Portal Vector Database
 
-MongoDB Atlas Vector Search implementation for a job portal system with support for both vector embeddings and filterable metadata.
+MongoDB Atlas Vector Search implementation for a job portal system with **Voyage AI contextualized embeddings** for superior semantic matching.
 
 ## Features
 
-- **Vector Search**: Semantic matching between job seekers and companies using embeddings
+- **Contextualized Embeddings**: Uses Voyage AI's `voyage-context-3` for context-aware embeddings
+- **Vector Search**: Semantic matching between job seekers and companies
 - **Hybrid Search**: Combine vector similarity with metadata filtering
 - **Dual Collections**: Separate stores for companies (job postings) and job seekers (profiles)
 - **Rich Metadata**: Filter by location, experience, skills, company size, remote policy, etc.
+- **Auto-Chunking**: Automatically handles long documents while maintaining context
+
+## 🚀 Quick Start
+
+**New to embeddings?** Start here: [`QUICKSTART_EMBEDDINGS.md`](./QUICKSTART_EMBEDDINGS.md)
+
+**Need detailed docs?** See: [`EMBEDDING_GUIDE.md`](./EMBEDDING_GUIDE.md)
 
 ## Architecture
 
@@ -18,26 +26,39 @@ MongoDB Atlas Vector Search implementation for a job portal system with support 
 
 ### Key Components
 
+**Database Layer:**
 - `MongoDBConnection`: Connection manager for MongoDB Atlas
 - `VectorStore`: Base class with core vector operations
 - `CompanyStore`: Company-specific operations (job postings)
 - `JobSeekerStore`: Job seeker-specific operations (profiles)
+
+**Embedding Layer (NEW):**
+- `VoyageEmbeddingService`: Low-level Voyage AI API wrapper
+- `JobPortalEmbeddings`: High-level interface for job portal use cases
 
 ## Setup
 
 ### 1. Install Dependencies
 
 ```bash
-pip install pymongo
+pip install -r requirements.txt
 ```
 
-### 2. Configure MongoDB Atlas
+This installs:
+- `pymongo` - MongoDB driver
+- `voyageai` - Voyage AI embeddings
+- `langchain-text-splitters` - Document chunking
 
-Set your connection string in `.env`:
+### 2. Configure Environment
 
-```
+Create `.env` file:
+
+```env
 MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/?retryWrites=true&w=majority
+VOYAGE_API_KEY=pa-your_voyage_api_key_here
 ```
+
+Get your Voyage API key at: https://www.voyageai.com
 
 ### 3. Create Vector Search Indexes
 

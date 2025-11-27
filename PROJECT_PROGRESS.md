@@ -46,6 +46,18 @@
   - Filter by candidate metadata (experience, skills, location, education)
   - Update profile status (active, inactive, hired)
 
+- [x] **Embedding Service** (`src/db/embedding_service.py`) ✨ NEW
+  - Voyage AI contextualized embeddings integration
+  - Query and document embedding generation
+  - Automatic document chunking
+  - Batch embedding support
+
+- [x] **Job Portal Embeddings** (`src/db/job_portal_embeddings.py`) ✨ NEW
+  - High-level interface for job portal use cases
+  - Job posting embedding generation
+  - Candidate profile embedding generation
+  - Search query embedding generation
+
 ### Sample Data
 - [x] 2 job seeker profiles inserted
   - Alice Johnson (Senior Python Developer, 6 years exp)
@@ -58,21 +70,27 @@
 ### Documentation
 - [x] Comprehensive README (`src/db/README.md`)
 - [x] Example usage scripts (`src/db/example_usage.py`)
+- [x] Example with real embeddings (`src/db/example_with_embeddings.py`) ✨ NEW
+- [x] Embedding implementation guide (`src/db/EMBEDDING_GUIDE.md`) ✨ NEW
 - [x] Index definitions (`src/db/index_definitions.json`)
 - [x] Test connection script (`src/db/test_connection.py`)
+- [x] Test embeddings script (`src/db/test_embeddings.py`) ✨ NEW
 - [x] Sample data seeding script (`src/db/seed_sample_data.py`)
 
 ### Dependencies
 - [x] `pymongo>=4.6.0` added to requirements.txt
-- [x] `.env.example` configured with MongoDB URI template
+- [x] `voyageai>=0.2.0` added to requirements.txt
+- [x] `langchain-text-splitters>=0.0.1` added to requirements.txt
+- [x] `.env.example` configured with MongoDB URI and Voyage API key templates
 
 ---
 
 ## 🚧 In Progress / Next Steps
 
 ### Embedding Generation
-- [ ] Choose embedding model (OpenAI, Cohere, Sentence Transformers, Voyage AI)
-- [ ] Implement embedding generation service
+- [x] Choose embedding model (Voyage AI voyage-context-3) ✅
+- [x] Implement embedding generation service ✅
+- [ ] Configure Voyage AI API key in .env
 - [ ] Update sample data with real embeddings (currently using dummy values)
 - [ ] Test vector search with real embeddings
 
@@ -172,12 +190,14 @@ Job Portal System
 ## 📝 Notes
 
 ### Vector Embeddings
-- Current sample data uses dummy embeddings (small arrays for testing)
-- Production system needs real embeddings from models like:
-  - **OpenAI**: text-embedding-3-small (1536 dims) or text-embedding-3-large (3072 dims)
-  - **Cohere**: embed-english-v3.0 (1024 dims) ✓ Matches current config
-  - **Voyage AI**: voyage-3-large (2048 dims)
-  - **Sentence Transformers**: Various models (384-1024 dims)
+- **Selected Model**: Voyage AI `voyage-context-3` ✅
+  - **Dimensions**: 1024 (perfect match with current indexes)
+  - **Type**: Contextualized chunk embeddings
+  - **Context Length**: 32,000 tokens
+  - **Similarity**: Cosine (normalized embeddings)
+  - **Key Advantage**: Maintains document-level context across chunks
+- Current sample data uses dummy embeddings (will be updated with real embeddings)
+- Implementation complete, ready for API key configuration
 
 ### Index Configuration
 - Current: 1024 dimensions, cosine similarity
@@ -201,5 +221,53 @@ Job Portal System
 
 ---
 
+## 🎉 Latest Update: Voyage AI Embeddings Implemented!
+
+### What's New (November 27, 2025)
+
+**Embedding System Complete** ✨
+
+We've implemented a complete embedding solution using Voyage AI's `voyage-context-3` model:
+
+#### New Files Created:
+1. **`src/db/embedding_service.py`** - Core Voyage AI integration
+2. **`src/db/job_portal_embeddings.py`** - High-level job portal interface
+3. **`src/db/example_with_embeddings.py`** - Complete working example
+4. **`src/db/test_embeddings.py`** - Test suite for embeddings
+5. **`src/db/EMBEDDING_GUIDE.md`** - Comprehensive documentation
+6. **`src/db/QUICKSTART_EMBEDDINGS.md`** - 5-minute quick start
+7. **`src/db/IMPLEMENTATION_SUMMARY.md`** - Technical summary
+
+#### Key Features:
+- ✅ Contextualized embeddings (maintains context across chunks)
+- ✅ 1024 dimensions (perfect match with existing indexes)
+- ✅ Automatic document chunking
+- ✅ Query and document embedding modes
+- ✅ Batch processing support
+- ✅ High-level interface for job portal use cases
+
+#### Next Steps:
+1. Get Voyage AI API key from https://www.voyageai.com
+2. Add to `.env` file: `VOYAGE_API_KEY=your_key_here`
+3. Run test: `python src/db/test_embeddings.py`
+4. Run example: `python src/db/example_with_embeddings.py`
+
+#### Quick Start:
+```bash
+# Install dependencies
+pip install voyageai langchain-text-splitters
+
+# Configure API key in .env
+echo "VOYAGE_API_KEY=your_key_here" >> .env
+
+# Test the setup
+cd src/db
+python test_embeddings.py
+```
+
+See **`src/db/QUICKSTART_EMBEDDINGS.md`** for detailed instructions.
+
+---
+
 **Last Updated**: November 27, 2025
-**Status**: ✅ Core infrastructure complete, ready for embedding integration
+**Status**: ✅ Core infrastructure complete + Embedding system implemented, ready for API key configuration
