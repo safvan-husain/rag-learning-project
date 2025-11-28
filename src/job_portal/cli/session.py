@@ -18,6 +18,8 @@ class SessionState:
     conversation_history: List[Dict[str, str]] = field(default_factory=list)
     selected_items: List[str] = field(default_factory=list)
     search_results: List[Dict[str, Any]] = field(default_factory=list)
+    comparison_mode: bool = False
+    last_tool_call: Optional[str] = None
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
     updated_at: str = field(default_factory=lambda: datetime.now().isoformat())
     
@@ -46,6 +48,21 @@ class SessionState:
     def clear_selected_items(self):
         """Clear all selected items."""
         self.selected_items.clear()
+        self.updated_at = datetime.now().isoformat()
+    
+    def set_comparison_mode(self, enabled: bool):
+        """Enable or disable comparison mode."""
+        self.comparison_mode = enabled
+        self.updated_at = datetime.now().isoformat()
+    
+    def record_tool_call(self, tool_name: str):
+        """Record the last tool call made."""
+        self.last_tool_call = tool_name
+        self.updated_at = datetime.now().isoformat()
+    
+    def add_search_results(self, results: List[Dict[str, Any]]):
+        """Store search results for later reference."""
+        self.search_results = results
         self.updated_at = datetime.now().isoformat()
     
     def to_dict(self) -> Dict[str, Any]:

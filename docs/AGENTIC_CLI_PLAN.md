@@ -370,20 +370,20 @@ Connect tools to agent so it can use them intelligently.
 
 ### Tasks
 
-#### 5.1 Agent Enhancement
-- [ ] Update agent to include tools
-- [ ] Add tool selection logic
-- [ ] Implement tool error handling
-- [ ] Add tool result formatting
+#### 5.1 Agent Enhancement ✅
+- [x] Update agent to include tools
+- [x] Add tool selection logic
+- [x] Implement tool error handling
+- [x] Add tool result formatting
 
-#### 5.2 Context-Aware Prompts
-- [ ] Create different prompts for job seekers vs companies
-- [ ] Add instructions for tool usage
-- [ ] Add examples of good tool calls
-- [ ] Add guidelines for result presentation
+#### 5.2 Context-Aware Prompts ✅
+- [x] Create different prompts for job seekers vs companies
+- [x] Add instructions for tool usage
+- [x] Add examples of good tool calls
+- [x] Add guidelines for result presentation
 
-#### 5.3 State Management
-- [ ] Extend state schema
+#### 5.3 State Management ✅
+- [x] Extend state schema
   ```python
   class JobPortalState(MessagesState):
       user_type: str
@@ -391,16 +391,16 @@ Connect tools to agent so it can use them intelligently.
       selected_items: list
       comparison_mode: bool
   ```
-- [ ] Update state in tools
-- [ ] Use state in agent decisions
+- [x] Update state in tools
+- [x] Use state in agent decisions
 
-#### 5.4 CLI Updates
-- [ ] Show tool calls in UI (optional, for debugging)
-- [ ] Format tool results nicely
-- [ ] Add loading indicators during tool execution
-- [ ] Handle long-running operations
+#### 5.4 CLI Updates ✅
+- [x] Show tool calls in UI (optional, for debugging)
+- [x] Format tool results nicely
+- [x] Add loading indicators during tool execution
+- [x] Handle long-running operations
 
-### Deliverable
+### Deliverable ✅
 - Agent that intelligently uses tools
 - Natural conversation flow
 - Tools called at appropriate times
@@ -408,13 +408,44 @@ Connect tools to agent so it can use them intelligently.
 
 ### Test
 ```bash
-python -m src.job_portal.cli.main
+# Test Phase 5 implementation
+python scripts/demos/test_phase5_agent.py
+
+# Run full CLI with tools
+python -m src.job_portal.cli.main start
+
+# Example conversation:
 # User: "I'm a job seeker"
 # Agent: "Great! What kind of job are you looking for?"
 # User: "Python developer, remote, fintech"
 # Agent: [calls search_jobs tool]
 # Agent: "I found 5 matching companies! Here's an overview..."
 ```
+
+### Implementation Notes
+
+**Agent Enhancements:**
+- `SimpleAgent` now supports tool binding based on user type
+- Job seekers get: `search_jobs`, `get_company_details`, `compare_companies`
+- Companies get: `search_candidates`, `get_candidate_details`, `compare_candidates`
+- Graph uses conditional routing to handle tool calls automatically
+
+**Prompt Improvements:**
+- Enhanced system prompts with detailed tool usage instructions
+- Clear examples of when to use each tool
+- Guidelines for extracting requirements from conversation
+- Natural language presentation of tool results
+
+**State Management:**
+- Extended `SessionState` with `comparison_mode`, `last_tool_call`
+- Methods to track tool usage and search results
+- State persists across conversation turns
+
+**CLI Enhancements:**
+- Loading indicators during tool execution
+- Visual feedback showing which tools were used
+- Better error handling for tool failures
+- Respects rate limits (20s delay between Voyage AI calls)
 
 ---
 

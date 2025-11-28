@@ -7,6 +7,8 @@ import typer
 from typing import Optional
 from rich.live import Live
 from rich.spinner import Spinner
+from rich.panel import Panel
+from rich.markdown import Markdown
 from .ui import (
     print_welcome,
     print_user_type_selection,
@@ -93,21 +95,51 @@ def run_conversation_loop(
             
             # Generate response
             if agent:
-                # Use AI agent with streaming
+                # Use AI agent with tool support
                 try:
-                    response_chunks = []
-                    console.print("[bold cyan]Assistant:[/bold cyan] ", end="")
+                    # Show loading indicator
+                    with console.status("[bold cyan]Thinking...", spinner="dots"):
+                        # Get response from agent (may include tool calls)
+                        config = {"configurable": {"thread_id": session.session_id}}
+                        
+                        # Track tool calls
+                        tool_calls_made = []
+                        final_response = None
+                        
+                        # Stream events from the graph
+                        for event in agent.graph.stream(
+                            {"messages": [{"role": "user", "content": user_input}]},
+                            config=config,
+                            stream_mode="values"
+                        ):
+                            messages = event.get("messages", [])
+                            if messages:
+                                last_message = messages[-1]
+                                
+                                # Check for tool calls
+                                if hasattr(last_message, "tool_calls") and last_message.tool_calls:
+                                    for tool_call in last_message.tool_calls:
+                                        tool_name = tool_call.get("name", "unknown")
+                                        tool_calls_made.append(tool_name)
+                                        session.record_tool_call(tool_name)
+                                
+                                # Check for final AI response
+                                if hasattr(last_message, "content") and last_message.content:
+                                    if not hasattr(last_message, "tool_calls") or not last_message.tool_calls:
+                                        final_response = last_message.content
                     
-                    # Stream the response
-                    for chunk in agent.stream_chat(user_input, thread_id=session.session_id):
-                        # Only print new content (avoid duplicates)
-                        if not response_chunks or chunk != "".join(response_chunks):
-                            new_content = chunk[len("".join(response_chunks)):]
-                            console.print(new_content, end="")
-                            response_chunks.append(new_content)
+                    # Show tool calls if any were made
+                    if tool_calls_made:
+                        tool_list = ", ".join(set(tool_calls_made))
+                        console.print(f"[dim]🔧 Used tools: {tool_list}[/dim]")
                     
-                    console.print()  # New line after streaming
-                    response = "".join(response_chunks)
+                    # Display the response
+                    if final_response:
+                        response = final_response
+                        print_assistant_message(response)
+                    else:
+                        response = "I'm processing your request..."
+                        print_assistant_message(response)
                     
                 except Exception as e:
                     print_error(f"Agent error: {str(e)}")

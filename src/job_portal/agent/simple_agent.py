@@ -1,24 +1,38 @@
 """
-Simple chat agent using Ollama Cloud (no tools yet).
+Enhanced chat agent using Ollama Cloud with tool support.
 """
 
 import os
-from typing import Optional, Iterator
+from typing import Optional, Iterator, Annotated, TypedDict
 from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
-from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import MessagesState, StateGraph, START, END
-from .prompts import get_system_prompt
+from langgraph.prebuilt import ToolNode
+from .prompts import get_system_prompt_with_tools
+from .tools import (
+    search_jobs, get_company_details, compare_companies,
+    search_candidates, get_candidate_details, compare_candidates
+)
 
 # Load environment variables
 load_dotenv()
 
 
+# Extended state for job portal
+class JobPortalState(MessagesState):
+    """Extended state with job portal specific fields."""
+    user_type: Optional[str] = None
+    search_results: list = []
+    selected_items: list = []
+    comparison_mode: bool = False
+
+
 class SimpleAgent:
     """
-    Simple conversational agent using Ollama Cloud.
-    No tools, just chat with memory.
+    Enhanced conversational agent using Ollama Cloud with tool support.
+    Intelligently uses tools based on user type and conversation context.
     """
     
     def __init__(
@@ -29,7 +43,7 @@ class SimpleAgent:
         api_key: Optional[str] = None
     ):
         """
-        Initialize the simple agent.
+        Initialize the enhanced agent with tools.
         
         Args:
             user_type: Either 'job_seeker' or 'company'
@@ -49,13 +63,16 @@ class SimpleAgent:
                 "OLLAMA_API_KEY not found. Please set it in .env file or pass as parameter."
             )
         
-        # Initialize Ollama client
+        # Get tools based on user type
+        self.tools = self._get_tools_for_user_type(user_type)
+        
+        # Initialize Ollama client with tools
         self.llm = ChatOllama(
             model=self.model,
             base_url=self.base_url,
             api_key=self.api_key,
             temperature=0.7,
-        )
+        ).bind_tools(self.tools)
         
         # Initialize memory
         self.memory = MemorySaver()
@@ -63,30 +80,68 @@ class SimpleAgent:
         # Build the graph
         self.graph = self._build_graph()
     
+    def _get_tools_for_user_type(self, user_type: Optional[str]) -> list:
+        """Get appropriate tools based on user type."""
+        if user_type == "job_seeker":
+            return [search_jobs, get_company_details, compare_companies]
+        elif user_type == "company":
+            return [search_candidates, get_candidate_details, compare_candidates]
+        else:
+            # If user type not set, provide all tools
+            return [
+                search_jobs, get_company_details, compare_companies,
+                search_candidates, get_candidate_details, compare_candidates
+            ]
+    
     def _build_graph(self) -> StateGraph:
-        """Build the LangGraph conversation graph."""
+        """Build the LangGraph conversation graph with tool support."""
         
         # Define the chatbot function
-        def chatbot(state: MessagesState):
-            """Process messages and generate response."""
+        def chatbot(state: JobPortalState):
+            """Process messages and generate response with tool support."""
             # Get system prompt based on user type
-            system_prompt = get_system_prompt(self.user_type)
+            system_prompt = get_system_prompt_with_tools(self.user_type)
             
             # Prepend system message if not already there
             messages = state["messages"]
             if not messages or not isinstance(messages[0], SystemMessage):
                 messages = [SystemMessage(content=system_prompt)] + messages
             
-            # Get response from LLM
+            # Get response from LLM (may include tool calls)
             response = self.llm.invoke(messages)
             
             return {"messages": [response]}
         
-        # Create graph
-        graph_builder = StateGraph(MessagesState)
+        # Define routing logic
+        def should_continue(state: JobPortalState):
+            """Determine if we should continue to tools or end."""
+            messages = state["messages"]
+            last_message = messages[-1]
+            
+            # If the LLM makes a tool call, route to tools
+            if hasattr(last_message, "tool_calls") and last_message.tool_calls:
+                return "tools"
+            # Otherwise, end the conversation turn
+            return END
+        
+        # Create tool node
+        tool_node = ToolNode(self.tools)
+        
+        # Create graph with extended state
+        graph_builder = StateGraph(JobPortalState)
+        
+        # Add nodes
         graph_builder.add_node("chatbot", chatbot)
+        graph_builder.add_node("tools", tool_node)
+        
+        # Add edges
         graph_builder.add_edge(START, "chatbot")
-        graph_builder.add_edge("chatbot", END)
+        graph_builder.add_conditional_edges(
+            "chatbot",
+            should_continue,
+            ["tools", END]
+        )
+        graph_builder.add_edge("tools", "chatbot")
         
         # Compile with memory
         return graph_builder.compile(checkpointer=self.memory)
@@ -148,12 +203,19 @@ class SimpleAgent:
     
     def set_user_type(self, user_type: str):
         """
-        Update the user type and rebuild the graph.
+        Update the user type and rebuild the graph with appropriate tools.
         
         Args:
             user_type: Either 'job_seeker' or 'company'
         """
         self.user_type = user_type
+        self.tools = self._get_tools_for_user_type(user_type)
+        self.llm = ChatOllama(
+            model=self.model,
+            base_url=self.base_url,
+            api_key=self.api_key,
+            temperature=0.7,
+        ).bind_tools(self.tools)
         self.graph = self._build_graph()
     
     def get_conversation_history(self, thread_id: str = "default") -> list:
